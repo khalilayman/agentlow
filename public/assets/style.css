@@ -1,0 +1,167 @@
+:root {
+    --bg: #0f1419;
+    --surface: #1a2332;
+    --text: #e8eef7;
+    --muted: #8b9bb4;
+    --accent: #5b9fd8;
+    --danger: #e06c75;
+    --ok: #7fd9a6;
+    --border: #2a3548;
+    --font: system-ui, "Segoe UI", Roboto, Ubuntu, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.brand a { font-weight: 700; font-size: 1.1rem; }
+
+.top nav { display: flex; gap: 1rem; }
+
+.ui-toggle { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.ui-toggle .btn-sm { padding: 0.2rem 0.55rem; font-size: 0.85rem; }
+
+.main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+}
+
+.footer {
+    padding: 1rem;
+    text-align: center;
+    border-top: 1px solid var(--border);
+    font-size: 0.9rem;
+}
+
+.muted { color: var(--muted); }
+.lead { color: var(--muted); }
+
+h1 { margin-top: 0; font-size: 1.75rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.5rem; }
+
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+.stack label { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; }
+
+input[type="text"], textarea, select {
+    font: inherit;
+    padding: 0.5rem 0.65rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #121a26;
+    color: var(--text);
+}
+
+textarea { resize: vertical; min-height: 120px; }
+
+.btn {
+    display: inline-block;
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #222c3c;
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    text-decoration: none;
+}
+
+.btn:hover { background: #2c3a50; text-decoration: none; }
+.btn-primary {
+    background: var(--accent);
+    border-color: #4a8ec4;
+    color: #0b1220;
+    font-weight: 600;
+}
+.btn-primary:hover { filter: brightness(1.05); }
+.btn-sm.active { outline: 2px solid var(--accent); }
+
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+
+.table th, .table td {
+    text-align: left;
+    padding: 0.65rem 0.85rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.table th { background: #152030; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+.table tr:last-child td { border-bottom: none; }
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.15rem;
+}
+
+.pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    background: #121a26;
+    padding: 0.85rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.badge-queued { background: #3a3f52; color: #d6d9e8; }
+.badge-running { background: #2a4263; color: #b3d4ff; }
+.badge-done { background: #234538; color: #b6f0cf; }
+.badge-failed { background: #4a2a2f; color: #ffb3b8; }
+
+.alert { padding: 1rem; border-radius: 8px; }
+.alert-error {
+    border: 1px solid #5a3038;
+    background: #2a1a1e;
+    color: #f5d0d4;
+}
+
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; }
+
+/* Densités UI */
+body.ui-compact .main { max-width: 720px; padding-top: 1rem; }
+body.ui-compact h1 { font-size: 1.45rem; }
+body.ui-compact .table th, body.ui-compact .table td { padding: 0.45rem 0.55rem; }
+body.ui-compact .stack { gap: 0.65rem; }
+
+body.ui-comfortable .main { max-width: 980px; }
+body.ui-comfortable .stack { gap: 1.25rem; }
