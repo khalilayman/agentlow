@@ -1,97 +1,147 @@
 # AgentFlow
 
-Application PHP **MVC vanilla** (sans framework) qui simule l’orchestration d’agents IA — **aucun appel à une API d’IA réelle**.
+Application PHP **MVC vanilla** (sans framework) qui simule l’orchestration d’agents IA. **Aucune API d’IA réelle** : exécutions et réponses sont simulées côté serveur.
 
-## Prérequis côté serveur (Debian + Apache)
+## Contenu du dépôt
 
-| Composant | Rôle |
-|-----------|------|
-| Debian (12+ recommandé) | Hôte |
-| Apache 2.4 | HTTP, `DocumentRoot` → `public/` |
-| PHP 8.2+ | Runtime (`php-fpm` ou `libapache2-mod-php`) |
+- Code source et documentation Markdown (ce fichier)
+- Fichiers de configuration Apache d’exemple (`docs/apache-agentflow.conf`, `public/.htaccess`)
+- Schéma SQL d’initialisation (`docs/schema.sql`)
+
+| Répertoire / fichier | Rôle |
+|---------------------|------|
+| `public/` | Front controller `index.php`, `.htaccess`, fichiers statiques (`assets/`) |
+| `src/Controller/` | Contrôleurs : requête → modèle → choix de la vue |
+| `src/Model/` | Accès MySQL/MariaDB + logique métier (simulation des runs) |
+| `src/View/` | Vues HTML ; échappement XSS via `e()` |
+| `src/Config/` | Liste des modèles simulés, BDD, prompt par défaut |
+| `docs/schema.sql` | Création de la base et des tables |
+| `docs/apache-agentflow.conf` | Exemple de VirtualHost |
+| `.env.example` | Modèle de variables d’environnement (à copier en `.env`) |
+
+## Prérequis (serveur Debian)
+
+| Composant | Version / détail |
+|-----------|------------------|
+| Debian | 12 (Bookworm) ou plus récent, recommandé |
+| Apache | 2.4 |
+| PHP | 8.2 ou supérieur (`libapache2-mod-php` ou PHP-FPM + configuration associée) |
 | Extensions PHP | `pdo`, `pdo_mysql`, `mbstring`, `json` |
-| MariaDB ou MySQL | Persistance |
+| Base de données | MariaDB ou MySQL |
 
-## Installation des paquets (exemple Debian)
+## Installation des paquets (Debian)
 
 ```bash
 sudo apt update
-sudo apt install -y apache2 mariadb-server php php-fpm php-mysql php-mbstring libapache2-mod-php
+sudo apt install -y apache2 mariadb-server php php-mysql php-mbstring libapache2-mod-php
 ```
 
-Activer les modules utiles :
+Pour des URLs « propres » via `.htaccess`, activer la réécriture :
 
 ```bash
 sudo a2enmod rewrite
 sudo systemctl restart apache2
 ```
 
-## Base de données
+*(Avec PHP-FPM plutôt que `libapache2-mod-php`, installez `php-fpm` et adaptez le VirtualHost ; l’exemple fourni cible le module PHP Apache classique.)*
 
-1. Créer un utilisateur et une base (exemple) :
+## Initialisation de la base de données
+
+Le fichier `docs/schema.sql` crée la base `agentflow` (si besoin) et les tables `agents` et `runs`.
+
+**Option A — import direct en tant que root (simple, environnement de dev / VM de cours) :**
+
+```bash
+cd /chemin/vers/agentflow
+sudo mysql < docs/schema.sql
+```
+
+*Ensuite : remplir `.env` avec un utilisateur SQL ayant les droits sur `agentflow`. En secours sur une VM de test uniquement, le compte `root` peut suffire ; sinon utiliser l’option B.*
+
+**Option B — utilisateur applicatif dédié (recommandé en production) :**
+
+1. Importer le schéma en tant que root (crée la base et les tables) :
+
+```bash
+cd /chemin/vers/agentflow
+sudo mysql < docs/schema.sql
+```
+
+2. Créer l’utilisateur MySQL/MariaDB et lui donner les droits sur `agentflow` (à exécuter en `root` SQL, par ex. `sudo mysql`) :
 
 ```sql
-CREATE DATABASE agentflow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'agentflow'@'localhost' IDENTIFIED BY 'change_me';
 GRANT ALL PRIVILEGES ON agentflow.* TO 'agentflow'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-2. Initialiser le schéma :
+3. Dans `.env`, utiliser `DB_USER=agentflow` et le mot de passe défini ci-dessus.
 
-```bash
-sudo mysql < docs/schema.sql
-```
-
-(Ajustez si vous utilisez un client distant : `mysql -h ... -u root -p < docs/schema.sql`.)
+*Si l’utilisateur existe déjà, ne refaire que les `GRANT` ou ignorer cette étape.*
 
 ## Configuration applicative
 
+À la **racine du dépôt** (parent de `public/`) :
+
 ```bash
 cp .env.example .env
-nano .env   # DB_HOST, DB_NAME, DB_USER, DB_PASS
+nano .env
 ```
 
-Le fichier `.env` est lu depuis la **racine du dépôt** (parent de `public/`). Ne commitez pas `.env`.
+Renseigner au minimum : `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`.  
+Ne pas versionner `.env` (déjà ignoré par Git si `.gitignore` est correct).
 
-## Déploiement Apache
+## Déploiement Apache (VirtualHost)
 
-1. Placer le dépôt sur le serveur, par ex. `/var/www/agentflow`.
-2. Pointer le `DocumentRoot` du VirtualHost vers **`/var/www/agentflow/public`**.
-3. Ajuster les permissions (Apache doit lire les fichiers ; l’utilisateur du service ne doit pas être propriétaire de tout le dépôt si vous versionnez avec Git).
+1. Copier le projet sur la machine, par exemple `/var/www/agentflow`.
+2. Copier ou fusionner `docs/apache-agentflow.conf` vers `/etc/apache2/sites-available/agentflow.conf`.
+3. Adapter dans le fichier :
+   - `ServerName` (ou l’IP utilisée pour les tests) ;
+   - `DocumentRoot` et le bloc `<Directory>` : doivent pointer vers **`.../public`**, pas la racine du dépôt.
+4. Droits d’accès typiques (lecture pour le serveur web) :
 
-Exemple de VirtualHost : voir `docs/apache-agentflow.conf`.
+```bash
+sudo chown -R root:www-data /var/www/agentflow
+sudo find /var/www/agentflow -type d -exec chmod 755 {} \;
+sudo find /var/www/agentflow -type f -exec chmod 644 {} \;
+```
 
-Après modification :
+5. Activer le site et recharger Apache :
 
 ```bash
 sudo a2ensite agentflow.conf
 sudo systemctl reload apache2
 ```
 
-### `mod_rewrite`
+### `mod_rewrite` et `.htaccess`
 
-Le fichier `public/.htaccess` redirige les URL « propres » vers `index.php`. Assurez-vous que `AllowOverride All` (ou au minimum `FileInfo`) est défini sur le répertoire `public` pour que `.htaccess` soit pris en compte.
+`sites-available` doit autoriser `AllowOverride All` sur le répertoire `public` (voir l’exemple dans `docs/apache-agentflow.conf`).  
+Le fichier `public/.htaccess` envoie les requêtes vers `index.php` lorsque le fichier demandé n’existe pas.
 
-## Parcours de test minimal
+Sans réécriture, l’application reste utilisable via des URL en **query string** (`index.php?path=/agents`, etc.), générées par l’application.
 
-1. Ouvrir dans le navigateur l’URL du vhost (ex. `http://agentflow.local/` ou l’IP de la VM).
-2. Liste des agents → **Nouvel agent** → créer avec un modèle du `<select>`.
-3. Sur la fiche agent, lancer un run avec un texte d’entrée → redirection vers le détail du run.
-4. Le statut passe de `queued` à `done` au premier affichage du détail (simulation).
-5. Tester **Mode compact** / **Mode confortable** (cookie `ui_mode`, 7 jours).
-6. Vérifier une **404** (`/index.php?path=/inconnu` ou route inexistante) et une **400** (formulaire invalide).
+## Fonctionnalités vérifiées (parcours de test)
 
-## Organisation du dépôt
+À exécuter sur l’URL du vhost (ex. `http://agentflow.local/` ou `http://<IP_VM>/`).
 
-- `public/` — point d’entrée `index.php`, `.htaccess`, `assets/`
-- `src/Config/` — configuration (modèles simulés, BDD, prompt par défaut)
-- `src/Controller/` — contrôleurs MVC
-- `src/Model/` — accès données + logique de simulation
-- `src/View/` — vues HTML (échappement XSS via `e()`)
-- `docs/schema.sql` — schéma SQL
-- `docs/apache-agentflow.conf` — exemple VirtualHost
+1. **Redirection** : la racine `/` redirige vers la liste des agents.
+2. **Agents** : `GET /agents` ; création via `GET /agents/new` puis `POST /agents/create` (modèle choisi dans un `<select>` alimenté par `src/Config/models.php`).
+3. **Runs** : depuis la fiche agent, lancer un run ; `POST /runs/create` redirige vers le détail ; `GET /runs/show?id=...` : le run passe de `queued` à `done` au premier affichage (simulation) ; `rendered_prompt` et `result_text` sont renseignés.
+4. **Historique** : `GET /runs` liste les exécutions.
+5. **HTTP** : **Mode compact** / **Mode confortable** — cookie `ui_mode`, durée 7 jours, classes CSS différentes.
+6. **Codes HTTP** : **404** pour ressource ou id invalide selon les cas ; **400** pour soumission de formulaire invalide ; **redirections** après les POST (en-tête `Location`).
 
-## Démonstration vidéo
+## Routes (rappel)
 
-Enregistrer une courte démo montrant l’application **déployée sur la VM** : navigation agents, création, run, historique, bascule d’affichage.
+| Méthode | Chemin (conceptuel) | Rôle |
+|---------|---------------------|------|
+| GET | `/agents` | Liste des agents |
+| GET | `/agents/new` | Formulaire de création |
+| POST | `/agents/create` | Création d’un agent |
+| GET | `/agents/show?id=…` | Détail + lancement d’un run |
+| POST | `/runs/create` | Création d’un run |
+| GET | `/runs` | Liste des runs |
+| GET | `/runs/show?id=…` | Détail d’un run |
+| GET | `/settings/ui-mode` | Bascule UI (cookie) |
+
+---
